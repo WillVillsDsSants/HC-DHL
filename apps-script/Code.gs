@@ -52,13 +52,36 @@ function handleRequest(e) {
   let action, body, apiKey;
   try {
     const params = (e && e.parameter) || {};
-    body = e && e.postData && e.postData.contents ? JSON.parse(e.postData.contents) : {};
+    const postBody = e && e.postData && e.postData.contents ? JSON.parse(e.postData.contents) : {};
+    // Mescla query params + corpo do POST, assim a API também pode ser
+    // testada direto pelo navegador (GET) e não só a partir do site.
+    body = Object.assign({}, params, postBody);
     action = params.action || body.action;
     apiKey = params.apiKey || body.apiKey;
 
-    const expectedKey = PropertiesService.getScriptProperties().getProperty("API_KEY");
-    if (!expectedKey || apiKey !== expectedKey) {
-      return jsonOut({ error: "Não autorizado." });
+    if (action === "ping") {
+      // Não exige API_KEY — só confirma que a implantação está no ar.
+      return jsonOut({ ok: true, mensagem: "Apps Script respondendo.", hora: new Date().toISOString() });
+    }
+
+    const expectedKey = String(
+      PropertiesService.getScriptProperties().getProperty("API_KEY") || ""
+    ).trim();
+    const providedKey = String(apiKey || "").trim();
+
+    if (!expectedKey) {
+      return jsonOut({ error: "API_KEY não foi configurada nas Propriedades do script." });
+    }
+    if (providedKey !== expectedKey) {
+      return jsonOut({
+        error: "Não autorizado: apiKey enviada não confere com a configurada.",
+        debug: {
+          tamanhoEsperado: expectedKey.length,
+          tamanhoRecebido: providedKey.length,
+          inicioEsperado: expectedKey.slice(0, 3),
+          inicioRecebido: providedKey.slice(0, 3)
+        }
+      });
     }
 
     const handlers = {
