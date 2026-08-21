@@ -281,10 +281,12 @@ function getUsers() {
     if (!row[0]) return;
     users.push({
       rowNumber: i + 2,
-      email: row[0],
-      nome: row[1],
-      senhaHash: row[2],
-      role: row[3] || "viewer",
+      email: String(row[0]),
+      nome: String(row[1] || ""),
+      // Sheets pode interpretar uma senha só de números como valor numérico
+      // em vez de texto — forçamos String() para nunca quebrar o site.
+      senhaHash: String(row[2] == null ? "" : row[2]),
+      role: String(row[3] || "viewer"),
       ativo: String(row[4]).toUpperCase() !== "FALSE",
       criadoEm: row[5] || null
     });

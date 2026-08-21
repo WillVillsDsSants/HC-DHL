@@ -40,14 +40,15 @@ export async function GET(request) {
     }
 
     diagnostico.passo3_usuario_encontrado = true;
+    const senhaHashTexto = String(user.senhaHash || "");
     diagnostico.passo4_dados_usuario = {
       email: user.email,
       nome: user.nome,
       role: user.role,
       ativo: user.ativo,
-      senhaHash_tamanho: (user.senhaHash || "").length,
-      senhaHash_inicio: (user.senhaHash || "").slice(0, 4),
-      parece_hash_bcrypt: /^\$2[aby]\$/.test(user.senhaHash || "")
+      senhaHash_tamanho: senhaHashTexto.length,
+      senhaHash_inicio: senhaHashTexto.slice(0, 4),
+      parece_hash_bcrypt: /^\$2[aby]\$/.test(senhaHashTexto)
     };
 
     if (!user.ativo) {
@@ -56,12 +57,12 @@ export async function GET(request) {
     }
 
     if (password) {
-      const isBcryptHash = /^\$2[aby]\$/.test(user.senhaHash || "");
+      const isBcryptHash = /^\$2[aby]\$/.test(senhaHashTexto);
       let senhaConfere = false;
       try {
         senhaConfere = isBcryptHash
-          ? await bcrypt.compare(password, user.senhaHash || "")
-          : password === user.senhaHash;
+          ? await bcrypt.compare(password, senhaHashTexto)
+          : password === senhaHashTexto;
       } catch (err) {
         diagnostico.passo5_senha_enviada = { erro_ao_comparar: err.message };
         return NextResponse.json(diagnostico);
